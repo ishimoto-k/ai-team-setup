@@ -1,0 +1,3 @@
+# 改行は LF にそろえる（Windows で取り出しても、中身が変わらないように）
+* text=auto eol=lf
+*.sh text eol=lf
