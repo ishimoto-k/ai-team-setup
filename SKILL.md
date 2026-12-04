@@ -11,12 +11,12 @@ description: >-
   an ownership map and shared rules; run it from one window (the lead calls roles as subagents) or as one session per role.
   Use for 'set up an AI team', 'divide roles between agents', 'role subagents', 'multi-session team', 'write role files', 'migrate an old team to the new layout'.
 metadata:
-  version: "3.1.0"
+  version: "3.1.2"
 ---
 
 # AI チームの立ち上げ（ai-team-setup）
 
-版：3.1.0（2026-11-25）。変わった所は `CHANGELOG.md`。
+版：3.1.2（2026-12-04）。変わった所は `CHANGELOG.md`。
 
 1 つの仕事を、役ごとに分けた AI で進めるための置き場を作る。
 できあがるのは、全員が守る**共通の決まり（README）**と、**1 役 1 ファイルの仕事の説明書**。人の会社なら、就業規則と、1 人ぶんの役割を書いた紙にあたる。
