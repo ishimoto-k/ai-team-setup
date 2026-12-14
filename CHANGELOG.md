@@ -1,12 +1,20 @@
 # 変わった所（ai-team-setup）
 
-今の版：**3.2.0**（2026-12-07）。版の印は `SKILL.md` の frontmatter（`metadata.version`）と題の下の 1 行、`README.md` の頭にもある。
+今の版：**3.3.0**（2026-12-14）。版の印は `SKILL.md` の frontmatter（`metadata.version`）と題の下の 1 行、`README.md` の頭にもある。
 
 ## 番号の付け方
 
 - **上の桁**：チームの形が大きく変わるとき（書き出す文書の並び・動かし方の既定・前の版で作ったチームを移す手順が要る変更）。
 - **真ん中の桁**：教え（`references/lessons.md`）や型（`templates/`）を足すとき。前の版で作ったチームは、そのまま動く。
 - **下の桁**：言い回しの直し・誤りの直し。決まりの中身は変わらない。
+
+## 3.3.0（2026-12-14）
+
+Claude Code のチームに、助手一覧（hook）を足した。役と今の作業を見たいだけで、進行役が役のファイルと `tasks/` を読み回していたため。
+
+- **足した型**：`templates/hooks/team-list.js`（Node。AI は使わない。読むだけ）。README の役の表・助手の定義の頭（model・effort・tools）・`tasks/board.md`（小は `tasks.md`）から、役・名前・種類・動かし方・モデル・今の表を出す。入力欄の「助手一覧」（「役一覧」「役の一覧」、後ろに「くわしく」も）だけを `UserPromptSubmit` の hook で受け、モデルに渡さずに表を見せる。ターミナルや `!` では `node .claude/hooks/team-list.js`（`--wide`・`--json`）。
+- **直した所**：`SKILL.md`（0 で hook の有無を見る・2 の 6 で入れてよいかを聞く〔既定は入れない〕・3 の書き出し・差し込み `{{#teamlist}}`・コミットする物・環境による違い・使うファイル）・`templates/lead.md`（顔ぶれを聞かれたら表を見せる 1 行）・`references/team_list.md`（新しく）・`references/checklist.md`（K の 1 項）・`references/after_setup.md`（前の版で作ったチームへの足し方）・`tests/team-list.test.js`（新しく。スキルの実行では読まない）・`README.md`。
+- **真ん中の桁を上げたわけ**：型を足した。前の版で作ったチームは、そのまま動く。足すなら `references/after_setup.md` の「役と今の作業を、Claude を使わずに見たい」。
 
 ## 3.2.0（2026-12-07）
 
