@@ -75,10 +75,11 @@ function parseRoles(readme) {
 
 function plain(s) { return s.replace(/\*\*/g, '').replace(/`/g, ''); }
 
-// .claude/agents/<役>.md の頭（--- と --- の間）。
-function agentHead(root, name) {
-  const t = read(path.join(root, '.claude', 'agents', name + '.md'));
-  if (t === null) return null;
+// 役の名前を比べるための形。プログラムは `_` と `-` を別の字として見るので、
+// README・作業板・助手の定義のどこかで区切りがずれても同じ役として拾う（大文字も小文字に）。
+function key(s) { return String(s).trim().toLowerCase().replace(/_/g, '-'); }
+
+function headOf(t) {
   const m = t.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const h = {};
   if (!m) return h;
@@ -87,6 +88,25 @@ function agentHead(root, name) {
     if (i > 0) h[l.slice(0, i).trim()] = l.slice(i + 1).trim();
   }
   return h;
+}
+
+// .claude/agents/*.md の頭（--- と --- の間）。ファイル名と頭の name の両方で引けるようにする。
+// file は見つかったファイル名、name は頭の name（呼ぶときに使う名前）。
+function loadAgents(root) {
+  const dir = path.join(root, '.claude', 'agents');
+  const out = {};
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort(); } catch (e) { return out; }
+  for (const f of files) {
+    const t = read(path.join(dir, f));
+    if (t === null) continue;
+    const h = headOf(t);
+    const a = { file: f, name: h.name || '', model: h.model || '', effort: h.effort || '', tools: h.tools || '' };
+    const k = key(path.basename(f, '.md'));
+    if (!out[k]) out[k] = a;
+    if (h.name && !out[key(h.name)]) out[key(h.name)] = a;
+  }
+  return out;
 }
 
 // 作業板（tasks/board.md か tasks.md）。役 → {今, 次, 待ち}。
@@ -99,13 +119,13 @@ function parseBoard(text) {
     if (isRule(c)) continue;
     if (c[0] === '役') { head = c; continue; }
     if (!head) continue;
-    const m = plain(c[0]).match(/^[a-z][a-z0-9-]*/);
+    const m = plain(c[0]).match(/^[A-Za-z][A-Za-z0-9_-]*/);
     if (!m) continue;
     const get = (want) => {
       const i = head.findIndex((h) => h.startsWith(want));
       return i >= 0 && i < c.length ? plain(c[i]) : '';
     };
-    out[m[0]] = { now: get('今'), next: get('次'), wait: get('待ち') };
+    out[key(m[0])] = { now: get('今'), next: get('次'), wait: get('待ち') };
   }
   return out;
 }
@@ -123,10 +143,13 @@ function load(root) {
   let board = read(path.join(root, boardRel));
   if (board === null) { boardRel = 'tasks.md'; board = read(path.join(root, boardRel)); }
   const rows = board ? parseBoard(board) : {};
+  const agents = loadAgents(root);
   for (const r of roles) {
-    const a = agentHead(root, r.name);
-    r.agent = a === null ? null : { model: a.model || '', effort: a.effort || '', tools: a.tools || '' };
-    r.task = rows[r.name] || null;
+    const a = agents[key(r.name)];
+    r.agent = a ? { model: a.model, effort: a.effort, tools: a.tools, file: a.file, name: a.name } : null;
+    // 区切りがずれていたら知らせる（助手を呼ぶ名前は定義の name そのまま。ずれたままだと呼べないことがある）。
+    if (a && ((a.name && a.name !== r.name) || path.basename(a.file, '.md') !== r.name)) r.mismatch = a.name || path.basename(a.file, '.md');
+    r.task = rows[key(r.name)] || null;
   }
   return { team: rel, board: board === null ? null : boardRel, updated: updated(board), roles };
 }
@@ -162,6 +185,14 @@ function modelOf(r) {
   return r.agent.effort ? `${r.agent.model}/${r.agent.effort}` : r.agent.model || '?';
 }
 
+// 区切りのずれ（README の役の名前と助手の定義の名前が `_` と `-` で違う）の知らせ。
+function mismatchNotes(d) {
+  const bad = d.roles.filter((r) => r.mismatch);
+  if (!bad.length) return [];
+  return ['名前のずれ（`_` と `-` は別の字。助手を呼ぶ名前は定義の name そのまま。役の名前に合わせて直す）：',
+    ...bad.map((r) => `  ${r.name} ⇔ 助手の定義 ${r.mismatch}（.claude/agents/${r.agent.file}）`)];
+}
+
 function render(d, wide, cols) {
   if (d.error) return d.error;
   const n = (k) => d.roles.filter((r) => r.kind === k).length;
@@ -184,6 +215,7 @@ function render(d, wide, cols) {
       }
       lines.push('');
     }
+    lines.push(...mismatchNotes(d));
     return lines.join('\n').trimEnd();
   }
   const head = ['役', '名前', '種類', '動かし方', 'モデル', '今'];
@@ -196,6 +228,8 @@ function render(d, wide, cols) {
   lines.push(row(head));
   for (const b of body) lines.push(row(b));
   lines.push('');
+  const notes = mismatchNotes(d);
+  if (notes.length) lines.push(...notes, '');
   lines.push('全文は「助手一覧 くわしく」か --wide。役目と手順は ' + d.team + '/<役>.md');
   return lines.join('\n');
 }

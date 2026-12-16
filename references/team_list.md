@@ -33,7 +33,7 @@ hook が受けるのは、入力が `助手一覧`・`役一覧`・`役の一覧
 ```
 
 3. 確かめ（立ち上げで 1 回。作業のフォルダで）：
-   - `node .claude/hooks/team-list.js` が、README の表の全部の役を出す（「作業板に行が無い」役が無い。Claude Code で助手の定義を書いたなら、助手の役に「定義なし」が無い）。
+   - `node .claude/hooks/team-list.js` が、README の表の全部の役を出す（「作業板に行が無い」役が無い。Claude Code で助手の定義を書いたなら、助手の役に「定義なし」が無い）。表の下に「名前のずれ」が出たら、README の役の名前・助手の定義のファイル名・頭の name の区切りを `-` にそろえる（`_` と `-` はプログラムには別の字。一覧は同じ役として拾うが、助手を呼ぶときは name そのままでないと見つからない）。
    - `echo '{"prompt":"助手一覧"}' | node .claude/hooks/team-list.js --hook` が `{"decision":"block",…}` を出す。`echo '{"prompt":"こんにちは"}' | node .claude/hooks/team-list.js --hook; echo "rc=$?"` が、何も出さずに `rc=0` で終わる。
 4. `lead.md` の `{{#teamlist}}` の中身を残す（入れないなら中身ごと消す）。`decisions.md` #1 に「助手一覧：入れる（依頼主 <日付>）」。
 

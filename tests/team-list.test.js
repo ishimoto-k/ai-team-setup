@@ -132,6 +132,35 @@ ok(r.code === 0 && r.out.includes('作業板が無い') && /^qa\s.*—$/m.test(r
 r = run([tmp]);
 ok(r.code === 2 && r.out.includes('チームの置き場が見つからない'), '置き場が無い：終了コード 2');
 
+// 9. `_` と `-` のずれ（README は fact_check、定義のファイルは fact-check.md。作業板は Fact_Check。
+//    もう 1 役は、ファイル名は合っているが頭の name だけ `_`）
+const sep = path.join(tmp, 'sep');
+put(sep, 'docs/team/README.md', [
+  '# チーム', '', '## 2. 役の一覧', '', '### 常駐の役', '',
+  '| ファイル | 役 | 動かし方 | 呼ぶとき |', '|---|---|---|---|',
+  '| [lead.md](lead.md) | 進行役 | セッション | — |',
+  '| [ui-design.md](ui-design.md) | 画面 | 助手 | 画面を作るとき |',
+  '| [writer.md](writer.md) | 書き手 | 助手 | 書くとき |', '',
+  '### 呼び出しの役（`on_call/`）', '',
+  '| ファイル | 役 | 呼ぶとき |', '|---|---|---|',
+  '| [fact_check.md](on_call/fact_check.md) | 事実の確認 | 数字を出す前 |', '',
+].join('\n'));
+put(sep, '.claude/agents/fact-check.md', '---\nname: fact-check\ndescription: 確認。\nmodel: haiku\n---\n');
+put(sep, '.claude/agents/ui-design.md', '---\nname: ui_design\ndescription: 画面。\nmodel: sonnet\n---\n');
+put(sep, '.claude/agents/writer.md', '---\nname: writer\ndescription: 書く。\nmodel: sonnet\n---\n');
+put(sep, 'tasks/board.md', ['| 役 | 今 | 次 | 待ち |', '|---|---|---|---|', '| Fact_Check | 数字の確かめ | — | 無し |', ''].join('\n'));
+r = run([sep], undefined, { COLUMNS: '200' });
+ok(/^fact_check\s+事実の確認\s+呼び出し\s+助手\s+haiku\s+数字の確かめ/m.test(r.out), 'ずれ：定義と作業板を _ と - を同じに見て拾う', r.out);
+ok(r.out.includes('fact_check ⇔ 助手の定義 fact-check（.claude/agents/fact-check.md）'), 'ずれ：ファイル名のずれを知らせる', r.out);
+ok(r.out.includes('ui-design ⇔ 助手の定義 ui_design（.claude/agents/ui-design.md）'), 'ずれ：頭の name のずれを知らせる', r.out);
+ok(!/writer ⇔/.test(r.out), 'ずれ：合っている役は知らせない');
+r = run([sep, '--wide']);
+ok(r.out.includes('■ fact_check（事実の確認・呼び出し・助手・haiku）') && r.out.includes('名前のずれ'), 'ずれ：くわしくでも知らせる', r.out);
+r = run([sep, '--json']);
+ok(JSON.parse(r.out).roles.find((x) => x.name === 'fact_check').mismatch === 'fact-check', 'ずれ：JSON に mismatch');
+r = run([mid], undefined, { COLUMNS: '200' });
+ok(!r.out.includes('名前のずれ'), 'ずれ：無いチームでは出ない');
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${passes} 件通った・${fails} 件外れた`);
 process.exit(fails ? 1 : 0);
